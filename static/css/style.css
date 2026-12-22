@@ -453,12 +453,31 @@ body {
     padding-top: 1rem;
 }
 
+.logout-form {
+    margin: 0;
+}
+
 .logout-link {
     color: #ff6b6b !important;
 }
 
 .logout-link:hover {
     background-color: rgba(255, 107, 107, 0.1) !important;
+}
+
+/* Reset native button styles so the logout button looks identical to the other menu links */
+.logout-button {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-left: 4px solid transparent;
+    font: inherit;
+    cursor: pointer;
+    text-align: left;
+}
+
+.logout-button:focus {
+    outline: none;
 }
 
 .menu-link i {
@@ -734,7 +753,6 @@ body {
     border-radius: 1rem;
     box-shadow: var(--shadow);
     transition: all 0.3s ease;
-    cursor: pointer;
 }
 
 .infrastructure-item:hover {
@@ -772,6 +790,14 @@ body {
 .infrastructure-item p {
     color: var(--text-light);
     font-size: 0.9rem;
+}
+
+.infrastructure-actions {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
 }
 
 /* No Data */
@@ -2300,4 +2326,42 @@ section {
         height: 60px;
         font-size: 1.5rem;
     }
+}
+
+/* Error Pages */
+.error-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    padding: 2rem 1rem;
+}
+
+.error-page-card {
+    text-align: center;
+    background: var(--light-bg, #fff);
+    border-top: 6px solid var(--primary-color);
+    border-radius: 1rem;
+    box-shadow: var(--shadow);
+    padding: 3rem 2.5rem;
+    max-width: 520px;
+}
+
+.error-page-code {
+    font-size: 4.5rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    line-height: 1;
+    margin-bottom: 1rem;
+}
+
+.error-page-card h1 {
+    color: var(--text-color);
+    margin-bottom: 0.75rem;
+}
+
+.error-page-card p {
+    color: var(--text-light);
+    margin-bottom: 1.5rem;
+    line-height: 1.6;
 }

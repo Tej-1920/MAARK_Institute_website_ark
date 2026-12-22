@@ -1,7 +1,30 @@
+import os
+
 from django import forms
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
+from django.core.exceptions import ValidationError
 from .models import UserProfile, Event, SuccessStory, Coach, Infrastructure, JobNotification
+
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
+ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+
+
+def validate_image_field(file_field, form):
+    """Enforce max size (5 MB) and allowed extensions on an ImageField upload."""
+    uploaded = form.cleaned_data.get(file_field)
+    if uploaded:
+        name, ext = os.path.splitext(uploaded.name.lower())
+        if ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise ValidationError(
+                'Only .jpg, .jpeg, .png and .webp image files are allowed.'
+            )
+        size = len(uploaded.read())
+        uploaded.seek(0)
+        if size > MAX_IMAGE_SIZE:
+            raise ValidationError(
+                'The image must be no larger than 5 MB.'
+            )
 
 
 class RegistrationForm(UserCreationForm):
@@ -38,6 +61,10 @@ class EventForm(forms.ModelForm):
             'description': forms.Textarea(attrs={'rows': 4}),
         }
 
+    def clean_image(self):
+        validate_image_field('image', self)
+        return self.cleaned_data.get('image')
+
 
 class SuccessStoryForm(forms.ModelForm):
     """Form for creating and editing success stories"""
@@ -47,6 +74,10 @@ class SuccessStoryForm(forms.ModelForm):
         widgets = {
             'description': forms.Textarea(attrs={'rows': 4}),
         }
+
+    def clean_image(self):
+        validate_image_field('image', self)
+        return self.cleaned_data.get('image')
 
 
 class CoachForm(forms.ModelForm):
@@ -59,6 +90,10 @@ class CoachForm(forms.ModelForm):
             'vision': forms.Textarea(attrs={'rows': 3}),
             'mission': forms.Textarea(attrs={'rows': 3}),
         }
+
+    def clean_image(self):
+        validate_image_field('image', self)
+        return self.cleaned_data.get('image')
 
 
 class ContactDetailsForm(forms.ModelForm):
@@ -80,6 +115,10 @@ class InfrastructureForm(forms.ModelForm):
         widgets = {
             'description': forms.Textarea(attrs={'rows': 4}),
         }
+
+    def clean_image(self):
+        validate_image_field('image', self)
+        return self.cleaned_data.get('image')
 
 
 class JobNotificationForm(forms.ModelForm):

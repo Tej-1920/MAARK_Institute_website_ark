@@ -4,8 +4,16 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 from .models import UserProfile, Event, SuccessStory, Coach, Infrastructure, JobNotification
 from .forms import RegistrationForm, EventForm, SuccessStoryForm, CoachForm, InfrastructureForm, JobNotificationForm, ContactDetailsForm
+
+
+# ==================== Health Check ====================
+
+def health_check(request):
+    """Health check endpoint returning JSON status"""
+    return JsonResponse({"status": "ok"})
 
 
 # ==================== Public Pages ====================
@@ -140,7 +148,9 @@ def user_login(request):
 
 
 def user_logout(request):
-    """User logout view"""
+    """User logout view (POST-only for CSRF safety in Django 5)"""
+    if request.method != 'POST':
+        return redirect('home')
     logout(request)
     messages.success(request, 'You have been logged out successfully.')
     return redirect('home')
@@ -160,6 +170,7 @@ def admin_dashboard(request):
     total_stories = SuccessStory.objects.count()
     total_infrastructure = Infrastructure.objects.count()
     total_jobs = JobNotification.objects.count()
+    coach = Coach.objects.first()
     users = User.objects.filter(is_superuser=False)
     events = Event.objects.all()
     stories = SuccessStory.objects.all()
@@ -181,6 +192,7 @@ def admin_dashboard(request):
         'total_stories': total_stories,
         'total_infrastructure': total_infrastructure,
         'total_jobs': total_jobs,
+        'coach': coach,
         'users': users,
         'events': events,
         'stories': stories,
@@ -192,16 +204,20 @@ def admin_dashboard(request):
 
 
 @login_required
+@require_POST
 def delete_user(request, user_id):
-    """Delete a user account (admin only)"""
+    """Delete a user account (superuser only, POST-only AJAX endpoint)"""
     if not request.user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Access denied'})
-    
-    user = get_object_or_404(User, id=user_id)
-    if user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Cannot delete superuser'})
-    
-    user.delete()
+        return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
+
+    target_user = get_object_or_404(User, id=user_id)
+    if target_user.is_superuser or target_user == request.user:
+        return JsonResponse(
+            {'success': False, 'error': 'Cannot delete a superuser or your own account'},
+            status=400
+        )
+
+    target_user.delete()
     return JsonResponse({'success': True, 'message': 'User deleted successfully'})
 
 
@@ -246,11 +262,12 @@ def edit_event(request, event_id):
 
 
 @login_required
+@require_POST
 def delete_event(request, event_id):
-    """Delete an event (admin only)"""
+    """Delete an event (superuser only, POST-only AJAX endpoint)"""
     if not request.user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Access denied'})
-    
+        return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
+
     event = get_object_or_404(Event, id=event_id)
     event.delete()
     return JsonResponse({'success': True, 'message': 'Event deleted successfully'})
@@ -297,11 +314,12 @@ def edit_story(request, story_id):
 
 
 @login_required
+@require_POST
 def delete_story(request, story_id):
-    """Delete a success story (admin only)"""
+    """Delete a success story (superuser only, POST-only AJAX endpoint)"""
     if not request.user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Access denied'})
-    
+        return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
+
     story = get_object_or_404(SuccessStory, id=story_id)
     story.delete()
     return JsonResponse({'success': True, 'message': 'Success story deleted successfully'})
@@ -337,29 +355,29 @@ def manage_coach(request):
 
 @login_required
 def edit_contact_details(request):
-    """Edit contact details only (admin only)"""
+    """Edit contact details only (superuser only; requires an existing Coach)"""
     if not request.user.is_superuser:
         messages.error(request, 'Access denied. Admin only.')
         return redirect('home')
-    
+
     coach = Coach.objects.first()
-    
+    if coach is None:
+        messages.warning(
+            request,
+            'No coach profile found. Please create the Coach profile first '
+            'before editing contact details.'
+        )
+        return redirect('manage_coach')
+
     if request.method == 'POST':
-        if coach:
-            form = ContactDetailsForm(request.POST, instance=coach)
-        else:
-            form = ContactDetailsForm(request.POST)
-        
+        form = ContactDetailsForm(request.POST, instance=coach)
         if form.is_valid():
             form.save()
             messages.success(request, 'Contact details updated successfully!')
             return redirect('admin_dashboard')
     else:
-        if coach:
-            form = ContactDetailsForm(instance=coach)
-        else:
-            form = ContactDetailsForm()
-    
+        form = ContactDetailsForm(instance=coach)
+
     return render(request, 'contact_details_form.html', {'form': form, 'coach': coach})
 
 
@@ -404,11 +422,12 @@ def edit_infrastructure(request, infrastructure_id):
 
 
 @login_required
+@require_POST
 def delete_infrastructure(request, infrastructure_id):
-    """Delete an infrastructure item (admin only)"""
+    """Delete an infrastructure item (superuser only, POST-only AJAX endpoint)"""
     if not request.user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Access denied'})
-    
+        return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
+
     infrastructure = get_object_or_404(Infrastructure, id=infrastructure_id)
     infrastructure.delete()
     return JsonResponse({'success': True, 'message': 'Infrastructure item deleted successfully'})
@@ -455,11 +474,12 @@ def edit_job_notification(request, job_id):
 
 
 @login_required
+@require_POST
 def delete_job_notification(request, job_id):
-    """Delete a job notification (admin only)"""
+    """Delete a job notification (superuser only, POST-only AJAX endpoint)"""
     if not request.user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Access denied'})
-    
+        return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
+
     job = get_object_or_404(JobNotification, id=job_id)
     job.delete()
     return JsonResponse({'success': True, 'message': 'Job notification deleted successfully'})

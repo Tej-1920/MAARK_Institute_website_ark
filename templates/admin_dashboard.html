@@ -57,10 +57,13 @@
                     </a>
                 </li>
                 <li class="menu-item logout-item">
-                    <a href="{% url 'logout' %}" class="menu-link logout-link">
-                        <i class="fas fa-sign-out-alt"></i>
-                        <span>Logout</span>
-                    </a>
+                    <form action="{% url 'logout' %}" method="post" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="menu-link logout-link logout-button">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Logout</span>
+                        </button>
+                    </form>
                 </li>
             </ul>
         </nav>
@@ -238,7 +241,7 @@
                 {% if infrastructure %}
                 <div class="infrastructure-grid">
                     {% for item in infrastructure %}
-                    <div class="infrastructure-item" onclick="showInfrastructureDetails({{ item.id }})">
+                    <div class="infrastructure-item">
                         {% if item.image %}
                         <img src="{{ item.image.url }}" alt="{{ item.title }}" class="infrastructure-image">
                         {% else %}
@@ -248,6 +251,10 @@
                         {% endif %}
                         <h3>{{ item.title }}</h3>
                         <p>{{ item.description|truncatewords:10 }}</p>
+                        <div class="infrastructure-actions">
+                            <a href="{% url 'edit_infrastructure' item.id %}" class="btn btn-secondary btn-sm">Edit</a>
+                            <button onclick="deleteInfrastructure({{ item.id }})" class="btn btn-danger btn-sm">Delete</button>
+                        </div>
                     </div>
                     {% endfor %}
                 </div>
@@ -453,9 +460,24 @@ function deleteStory(storyId) {
     }
 }
 
-function showInfrastructureDetails(itemId) {
-    // This will be enhanced later with a modal
-    alert('Infrastructure details feature coming soon!');
+function deleteInfrastructure(itemId) {
+    if (confirm('Are you sure you want to delete this infrastructure item?')) {
+        fetch(`/dashboard/delete-infrastructure/${itemId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert(data.message || data.error || 'Failed to delete infrastructure item');
+            }
+        });
+    }
 }
 
 function deleteJobNotification(jobId) {
